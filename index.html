@@ -1,113 +1,541 @@
+
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#10131d">
+<meta name="theme-color" content="#142a2b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Night Narrator">
+<meta name="apple-mobile-web-app-title" content="Gollah's Werewolf">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.svg">
-<title>Night Narrator</title>
+<title>Gollah's Werewolf!</title>
+
 <style>
-:root{color-scheme:dark;--bg:#10131d;--panel:#191e2b;--panel2:#22293a;--line:#343d52;--text:#f4f2ed;--muted:#a9b1c3;--accent:#c9a7ff;--green:#a8e6c1;--red:#ff9b9b}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#20263a 0%,var(--bg) 55%);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
-main{max-width:760px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}h1{font-size:25px;letter-spacing:-.7px;margin:0}h2{font-size:19px;margin:0 0 12px}h3{font-size:15px;margin:0 0 8px;color:var(--muted)}p{color:var(--muted);margin:6px 0 14px}.eyebrow{text-transform:uppercase;letter-spacing:1.5px;font-size:10px;color:var(--accent);font-weight:800}
-.card{background:rgba(25,30,43,.94);border:1px solid var(--line);border-radius:18px;padding:17px;margin:13px 0;box-shadow:0 10px 30px #0002}
-.row{display:flex;gap:10px;align-items:center}.between{justify-content:space-between}.wrap{flex-wrap:wrap}.grow{flex:1;min-width:0}
-button,.button{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;padding:12px 15px;font-weight:700;font-size:14px;cursor:pointer}
-button.primary{background:var(--accent);border-color:var(--accent);color:#171322}button.danger{border-color:#75434a;color:#ffb1b1;background:#39232b}button.ghost{background:transparent}button:disabled{opacity:.4;cursor:not-allowed}
-input,select,textarea{width:100%;background:#111622;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px;font:inherit}input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}input[type=file]{font-size:12px;padding:8px}label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.role{display:flex;align-items:center;gap:10px;background:#111622;border:1px solid var(--line);padding:11px;border-radius:12px}.role span{flex:1}
-.small{font-size:12px;color:var(--muted)}.pill{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:4px 9px;font-size:11px;color:var(--muted)}
-.hidden{display:none!important}.tabs{display:flex;gap:7px;overflow:auto;margin:10px 0 18px}.tabs button{white-space:nowrap;padding:9px 12px}.tabs button.active{background:#37304a;border-color:#8d70bd;color:#eadcff}
-.event{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.event:last-child{border:0}.event strong{display:block}.event small{color:var(--muted)}
-.timer{font-size:clamp(56px,16vw,100px);font-variant-numeric:tabular-nums;letter-spacing:-4px;text-align:center;font-weight:800;margin:24px 0 8px}.status{text-align:center;color:var(--muted);min-height:26px}.progress{height:7px;background:#30384a;border-radius:9px;overflow:hidden;margin:20px 0}.progress>div{height:100%;background:var(--accent);width:0%;transition:width .2s}
-.modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;padding:20px;z-index:20}.modalbox{width:min(100%,420px);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
-hr{border:0;border-top:1px solid var(--line);margin:15px 0}.notice{background:#29253a;border:1px solid #574675;border-radius:12px;padding:12px;color:#e6d8ff;font-size:13px}
-footer{text-align:center;color:#788197;font-size:11px;margin:25px 0 5px}
-@media(max-width:480px){.grid{grid-template-columns:1fr}.card{padding:14px}header h1{font-size:22px}}
+:root {
+  color-scheme: dark;
+  --bg: #142526;
+  --panel: #1c3233;
+  --panel2: #294344;
+  --line: #3d5b59;
+  --text: #f4f2ed;
+  --muted: #b0c3bd;
+  --accent: #83c8b8;
+  --green: #a8e6c1;
+  --red: #ff9b9b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(ellipse at top, #294846 0%, var(--bg) 65%);
+  color: var(--text);
+  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  min-height: 100vh;
+}
+
+main {
+  max-width: 760px;
+  margin: auto;
+  padding:
+    calc(18px + env(safe-area-inset-top))
+    16px
+    calc(32px + env(safe-area-inset-bottom));
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+h1 {
+  font-size: 25px;
+  letter-spacing: -.7px;
+  margin: 0;
+}
+
+h2 {
+  font-size: 19px;
+  margin: 0 0 12px;
+}
+
+h3 {
+  font-size: 15px;
+  margin: 0 0 8px;
+  color: var(--muted);
+}
+
+p {
+  color: var(--muted);
+  margin: 6px 0 14px;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  font-size: 10px;
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.card {
+  background: rgba(28, 50, 51, .96);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 17px;
+  margin: 13px 0;
+  box-shadow: 0 10px 30px #0002;
+}
+
+.row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+.wrap {
+  flex-wrap: wrap;
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+button,
+.button {
+  border: 1px solid var(--line);
+  background: var(--panel2);
+  color: var(--text);
+  border-radius: 12px;
+  padding: 12px 15px;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #142827;
+}
+
+button.danger {
+  border-color: #75434a;
+  color: #ffb1b1;
+  background: #39232b;
+}
+
+button.ghost {
+  background: transparent;
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  background: #142323;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  padding: 11px;
+  font: inherit;
+}
+
+input[type=checkbox] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+input[type=file] {
+  font-size: 12px;
+  padding: 8px;
+}
+
+input[type=range] {
+  accent-color: var(--accent);
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 10px 0 5px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.role {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #142323;
+  border: 1px solid var(--line);
+  padding: 11px;
+  border-radius: 12px;
+}
+
+.role span {
+  flex: 1;
+}
+
+.small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.pill {
+  display: inline-block;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  padding: 4px 9px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.hidden {
+  display: none !important;
+}
+
+.tabs {
+  display: flex;
+  gap: 7px;
+  overflow: auto;
+  margin: 10px 0 18px;
+}
+
+.tabs button {
+  white-space: nowrap;
+  padding: 9px 12px;
+}
+
+.tabs button.active {
+  background: #345957;
+  border-color: #83c8b8;
+  color: #e0f4ec;
+}
+
+.event {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.event:last-child {
+  border: 0;
+}
+
+.event strong {
+  display: block;
+}
+
+.event small {
+  color: var(--muted);
+}
+
+.timer {
+  font-size: clamp(56px, 16vw, 100px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -4px;
+  text-align: center;
+  font-weight: 800;
+  margin: 24px 0 8px;
+}
+
+.status {
+  text-align: center;
+  color: var(--muted);
+  min-height: 26px;
+}
+
+.progress {
+  height: 7px;
+  background: #344b49;
+  border-radius: 9px;
+  overflow: hidden;
+  margin: 20px 0;
+}
+
+.progress > div {
+  height: 100%;
+  background: var(--accent);
+  width: 0%;
+  transition: width .2s;
+}
+
+.modal {
+  position: fixed;
+  inset: 0;
+  background: #000b;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  z-index: 20;
+}
+
+.modalbox {
+  width: min(100%, 420px);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px;
+}
+
+hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 15px 0;
+}
+
+.notice {
+  background: #294344;
+  border: 1px solid #527b75;
+  border-radius: 12px;
+  padding: 12px;
+  color: #e0f4ec;
+  font-size: 13px;
+}
+
+footer {
+  text-align: center;
+  color: #9aafa8;
+  font-size: 11px;
+  margin: 25px 0 5px;
+}
+
+@media(max-width:480px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  header h1 {
+    font-size: 22px;
+  }
+}
 </style>
 </head>
+
 <body>
 <main>
-<header><div><div class="eyebrow">A custom game-night tool</div><h1>🌙 Night Narrator</h1></div><button class="ghost" id="settingsShortcut">⚙️</button></header>
+
+<header>
+  <div>
+    <h1>Gollah’s Werewolf!</h1>
+  </div>
+  <button class="ghost" id="settingsShortcut">⚙️</button>
+</header>
 
 <section id="home">
- <div class="card">
-  <div class="eyebrow">Round setup</div><h2>Choose your roles</h2>
-  <p>Select the roles in this round. The app will build the night sequence in the order shown below.</p>
-  <div id="roleChecks" class="grid"></div>
-  <div class="row between" style="margin-top:14px"><span class="small" id="selectedCount">0 roles selected</span><button class="ghost" id="manageRoles">Manage roles ↗</button></div>
- </div>
- <div class="card">
-  <div class="eyebrow">Voting</div><h2>Discussion timer</h2>
-  <div class="grid">
-   <div><label for="timerMinutes">Time limit</label><select id="timerMinutes"><option value="3">3 minutes</option><option value="4">4 minutes</option><option value="5">5 minutes</option></select></div>
-   <div><label for="musicToggle">Background music</label><select id="musicToggle"><option value="on">On (if uploaded)</option><option value="off">Off</option></select></div>
+
+  <div class="card">
+    <h2>Choose your roles</h2>
+    <div id="roleChecks" class="grid"></div>
+    <div class="row between" style="margin-top:14px">
+      <span class="small" id="selectedCount">0 roles selected</span>
+    </div>
   </div>
- </div>
- <div class="card">
-  <div class="eyebrow">Ready?</div><h2>Start the night</h2>
-  <p class="small">The night sequence runs first. The voting countdown begins as soon as the “Everyone open your eyes” recording finishes.</p>
-  <button class="primary" id="startBtn" style="width:100%">▶ Start night</button>
-  <p class="small" id="startHint">No audio uploaded? No problem — test mode will use timed silent placeholders.</p>
- </div>
+
+  <div class="card">
+    <h2>Discussion timer</h2>
+    <select id="timerMinutes">
+      <option value="3">3 minutes</option>
+      <option value="4">4 minutes</option>
+      <option value="5">5 minutes</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <button class="primary" id="startBtn" style="width:100%">
+      ▶ Play
+    </button>
+  </div>
+
 </section>
 
 <section id="settings" class="hidden">
- <div class="row between"><div><div class="eyebrow">Customise</div><h2>Audio & role library</h2></div><button id="backHome" class="ghost">← Back</button></div>
- <div class="tabs">
-  <button class="active" data-tab="roles">Roles</button><button data-tab="global">Global audio</button><button data-tab="effects">Sound effects</button><button data-tab="music">Music</button>
- </div>
- <div id="tab-roles">
-  <div class="card"><h2>Add a role</h2><div class="row"><input id="newRoleName" placeholder="e.g. Minion"><button class="primary" id="addRole">Add</button></div><p class="small">Roles are played in the order listed. Drag-free ordering controls are provided for easy editing.</p></div>
-  <div id="roleEditor"></div>
- </div>
- <div id="tab-global" class="hidden">
-  <div class="card"><h2>Opening & ending recordings</h2><p>These always play, even if you haven't uploaded anything yet.</p><div id="globalEditor"></div></div>
-  <div class="card"><h2>Night timing defaults</h2><p>All gaps are measured after the preceding recording finishes. A sound effect extends the gap by its full duration.</p>
-   <label>Default action gap (seconds)</label><input id="defaultActionGap" type="number" min="0" max="120" value="10">
-   <label>Default transition gap (seconds)</label><input id="defaultTransitionGap" type="number" min="0" max="60" value="0">
-   <button id="saveDefaults" class="primary" style="margin-top:12px">Save timing defaults</button>
+
+  <div class="row between">
+    <div>
+      <div class="eyebrow">Customise</div>
+      <h2>Audio & role library</h2>
+    </div>
+    <button id="backHome" class="ghost">← Back</button>
   </div>
- </div>
- <div id="tab-effects" class="hidden">
-  <div class="card"><h2>Random sound effects</h2><p>Effects only play in silent gaps, never over a voiceover. They play over the music and extend that gap by their full length.</p>
-   <label class="row"><input type="checkbox" id="effectsEnabled" checked> Enable random effects</label>
-   <label>Average interval (seconds)</label><input type="number" id="effectFrequency" min="3" max="120" value="18">
-   <label>Random variation (seconds either side)</label><input type="number" id="effectVariation" min="0" max="60" value="8">
-   <label>Add sound effect files (multiple)</label><input type="file" id="effectFiles" accept=".mp3,.m4a,.wav,.aac,.flac,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/aac,audio/ogg" multiple>
-   <div id="effectList"></div>
+
+  <div class="tabs">
+    <button class="active" data-tab="roles">Roles</button>
+    <button data-tab="global">Global audio</button>
+    <button data-tab="effects">Sound effects</button>
+    <button data-tab="music">Music</button>
   </div>
- </div>
- <div id="tab-music" class="hidden">
-  <div class="card"><h2>Background music</h2><p>Upload a track. It loops continuously throughout the night and voting stages.</p>
-   <label>Music file</label><input type="file" id="musicFile" accept=".mp3,.m4a,.wav,.aac,.flac,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/aac,audio/ogg">
-   <div id="musicStatus" class="small">No music uploaded.</div>
-   <label>Music volume</label><input type="range" id="musicVolume" min="0" max="100" value="35">
-   <label>Voiceover volume</label><input type="range" id="voiceVolume" min="0" max="100" value="100">
-   <label>Sound effect volume</label><input type="range" id="effectVolume" min="0" max="100" value="75">
+
+  <div id="tab-roles">
+    <div class="card">
+      <h2>Add a role</h2>
+      <div class="row">
+        <input id="newRoleName" placeholder="e.g. Minion">
+        <button class="primary" id="addRole">Add</button>
+      </div>
+    </div>
+
+    <div id="roleEditor"></div>
   </div>
- </div>
+
+  <div id="tab-global" class="hidden">
+
+    <div class="card">
+      <h2>Opening & ending recordings</h2>
+      <p>These always play, even if you haven't uploaded anything yet.</p>
+      <div id="globalEditor"></div>
+    </div>
+
+    <div class="card">
+      <h2>Night timing defaults</h2>
+      <p>All gaps are measured after the preceding recording finishes. A sound effect extends the gap by its full duration.</p>
+
+      <label>Default action gap (seconds)</label>
+      <input id="defaultActionGap" type="number" min="0" max="120" value="10">
+
+      <label>Default transition gap (seconds)</label>
+      <input id="defaultTransitionGap" type="number" min="0" max="60" value="0">
+
+      <button id="saveDefaults" class="primary" style="margin-top:12px">
+        Save timing defaults
+      </button>
+    </div>
+
+  </div>
+
+  <div id="tab-effects" class="hidden">
+    <div class="card">
+      <h2>Random sound effects</h2>
+      <p>Effects only play in silent gaps, never over a voiceover. They play over the music and extend that gap by their full length.</p>
+
+      <label class="row">
+        <input type="checkbox" id="effectsEnabled" checked>
+        Enable random effects
+      </label>
+
+      <label>Average interval (seconds)</label>
+      <input type="number" id="effectFrequency" min="3" max="120" value="18">
+
+      <label>Random variation (seconds either side)</label>
+      <input type="number" id="effectVariation" min="0" max="60" value="8">
+
+      <label>Add sound effect files (multiple)</label>
+      <input type="file" id="effectFiles" accept=".mp3,.m4a,.wav,.aac,.flac,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/aac,audio/ogg" multiple>
+
+      <div id="effectList"></div>
+    </div>
+  </div>
+
+  <div id="tab-music" class="hidden">
+    <div class="card">
+      <h2>Background music</h2>
+      <p>Upload a track. It loops during the night and fades out when the discussion timer begins.</p>
+
+      <label>Background music</label>
+      <select id="musicToggle">
+        <option value="on">On (if uploaded)</option>
+        <option value="off">Off</option>
+      </select>
+
+      <label>Music file</label>
+      <input type="file" id="musicFile" accept=".mp3,.m4a,.wav,.aac,.flac,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/aac,audio/ogg">
+
+      <div id="musicStatus" class="small">No music uploaded.</div>
+
+      <label>Music volume</label>
+      <input type="range" id="musicVolume" min="0" max="100" value="35">
+
+      <label>Voiceover volume</label>
+      <input type="range" id="voiceVolume" min="0" max="100" value="100">
+
+      <label>Sound effect volume</label>
+      <input type="range" id="effectVolume" min="0" max="100" value="75">
+    </div>
+  </div>
+
 </section>
 
 <section id="run" class="hidden">
- <div class="row between"><div><div class="eyebrow" id="phaseEyebrow">Night sequence</div><h2 id="phaseTitle">Night is beginning</h2></div><button class="danger" id="cancelBtn">Cancel</button></div>
- <div class="card">
-  <div class="status" id="runStatus">Preparing…</div>
-  <div class="timer" id="countdown">03:00</div>
-  <div class="progress"><div id="progressBar"></div></div>
-  <div class="row"><button id="pauseBtn" class="grow">Ⅱ Pause</button><button id="resumeBtn" class="grow hidden">▶ Resume</button></div>
-  <p class="small" id="runDetail" style="text-align:center;margin-top:14px">The timer begins after the eyes-open announcement.</p>
- </div>
+
+  <div class="row between">
+    <div>
+      <div class="eyebrow" id="phaseEyebrow">Night sequence</div>
+      <h2 id="phaseTitle">Night is beginning</h2>
+    </div>
+    <button class="danger" id="cancelBtn">Cancel</button>
+  </div>
+
+  <div class="card">
+    <div class="status" id="runStatus">Preparing…</div>
+
+    <div class="timer" id="countdown">03:00</div>
+
+    <div class="progress">
+      <div id="progressBar"></div>
+    </div>
+
+    <div class="row">
+      <button id="pauseBtn" class="grow">Ⅱ Pause</button>
+      <button id="resumeBtn" class="grow hidden">▶ Resume</button>
+    </div>
+
+    <p class="small" id="runDetail" style="text-align:center;margin-top:14px">
+      The timer begins after the eyes-open announcement.
+    </p>
+  </div>
+
 </section>
-<footer>Gollah's Werewolf! · Est. 2026</footer>
+
+<footer>Gollah’s Werewolf! · Est. 2026</footer>
+
 </main>
 
-<div id="cancelModal" class="modal hidden"><div class="modalbox"><h2>Cancel the game?</h2><p>Are you sure you want to cancel the game?</p><div class="row"><button id="noCancel" class="grow">No, keep playing</button><button id="yesCancel" class="danger grow">Yes, cancel</button></div></div></div>
+<div id="cancelModal" class="modal hidden">
+  <div class="modalbox">
+    <h2>Cancel the game?</h2>
+    <p>Are you sure you want to cancel the game?</p>
+
+    <div class="row">
+      <button id="noCancel" class="grow">No, keep playing</button>
+      <button id="yesCancel" class="danger grow">Yes, cancel</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="notice hidden" style="position:fixed;bottom:20px;left:16px;right:16px;z-index:30"></div>
+
 <script src="app.js"></script>
-</body></html>
+
+</body>
+</html>
