@@ -85,7 +85,6 @@ async function load() {
       }
     };
 
-    // Remove settings belonging to the old sound-effects feature.
     delete state.prefs.effects;
     delete state.prefs.frequency;
     delete state.prefs.variation;
@@ -329,8 +328,7 @@ async function editEvent(id) {
   event.label = label.trim() || event.label;
   event.gap = Math.max(0, Number(gap) || 0);
 
-  // Save the text and timing even if the user doesn't choose a new file.
-  await save();
+  save();
   renderRoleEditor();
 
   const picker = document.createElement("input");
@@ -436,8 +434,73 @@ function renderGlobals() {
 }
 
 // --------------------------------------------------
-// SETTINGS
+// SETTINGS AND VOLUME BUTTONS
 // --------------------------------------------------
+
+const volumeOptions = {
+  musicVolume: [0, 10, 20, 25, 50, 75, 100],
+  voiceVolume: [0, 25, 50, 75, 100]
+};
+
+function setupVolumeButtons() {
+  Object.entries(volumeOptions).forEach(([id, options]) => {
+    const input = $(id);
+    if (!input || input.dataset.buttonsReady) return;
+
+    input.dataset.buttonsReady = "true";
+    input.style.display = "none";
+
+    const group = document.createElement("div");
+    group.className = "volume-button-group";
+    group.id = id + "Buttons";
+    group.style.cssText =
+      "display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px;";
+
+    options.forEach(value => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = value + "%";
+      button.dataset.volume = value;
+      button.style.cssText =
+        "min-width:48px;padding:10px 12px;border-radius:12px;";
+
+      button.onclick = () => {
+        state.prefs[id] = value;
+        input.value = value;
+
+        updatePlayingVolumes();
+        save();
+        renderVolumeButtons();
+      };
+
+      group.append(button);
+    });
+
+    const host = input.closest("label") || input.parentElement;
+    host.insertAdjacentElement("afterend", group);
+  });
+
+  renderVolumeButtons();
+}
+
+function renderVolumeButtons() {
+  Object.keys(volumeOptions).forEach(id => {
+    const group = $(id + "Buttons");
+    if (!group) return;
+
+    group.querySelectorAll("button").forEach(button => {
+      const selected =
+        Number(button.dataset.volume) === Number(state.prefs[id]);
+
+      button.style.background = selected ? "#315e55" : "";
+      button.style.color = selected ? "#ffffff" : "";
+      button.style.border = selected
+        ? "2px solid #315e55"
+        : "1px solid #999";
+      button.style.fontWeight = selected ? "700" : "400";
+    });
+  });
+}
 
 function syncSettings() {
   const setValue = (id, value) => {
@@ -449,6 +512,8 @@ function syncSettings() {
   setValue("musicVolume", state.prefs.musicVolume);
   setValue("voiceVolume", state.prefs.voiceVolume);
   setValue("musicToggle", state.prefs.music);
+
+  renderVolumeButtons();
 
   if ($("musicStatus")) {
     $("musicStatus").textContent = state.music
@@ -534,7 +599,6 @@ function playBlob(blob) {
   return new Promise((resolve, reject) => {
     const player = getVoicePlayer();
 
-    // Clean up the previous recording URL before loading the next one.
     if (audio.voiceUrl) {
       URL.revokeObjectURL(audio.voiceUrl);
       audio.voiceUrl = null;
@@ -578,7 +642,6 @@ function playBlob(blob) {
       if (!audio.active || audio.paused) return;
 
       player.play().catch(error => {
-        // Pausing can interrupt a pending play request on iOS.
         if (audio.paused && audio.active) return;
 
         console.error("Voiceover playback failed:", error);
@@ -588,8 +651,6 @@ function playBlob(blob) {
 
     attemptPlayback();
 
-    // Keep the promise pending while paused. resumeRun() restarts this
-    // same player instead of advancing to the next recording.
     const checkPlayback = () => {
       if (finished) return;
 
@@ -742,7 +803,6 @@ async function playEvent(event) {
   if (blob) {
     await playBlob(blob);
   } else {
-    // Silent placeholder so the game can be tested without recordings.
     await wait(900);
   }
 
@@ -765,6 +825,8 @@ async function runNight() {
   audio.runId++;
 
   const thisRun = audio.runId;
+
+  if ($("voteNowBtn")) $("voteNowBtn").style.display = "none";
 
   audio.sequence = [{
     label: "Everyone close your eyes",
@@ -813,14 +875,14 @@ async function runNight() {
 
     if (!audio.active || thisRun !== audio.runId) return;
 
-    // Fade music completely out BEFORE starting the discussion timer.
-    if ($("runStatus")) $("runStatus").textContent = "Finishing the night…";
+    if ($("runStatus")) {
+      $("runStatus").textContent = "Finishing the night…";
+    }
 
     await fadeOutMusic(700);
 
     if (!audio.active || thisRun !== audio.runId) return;
 
-    // Extra safety: music must be stopped before the timer starts.
     stopMusic();
 
     audio.phase = "vote";
@@ -843,12 +905,50 @@ async function runNight() {
 }
 
 // --------------------------------------------------
-// DISCUSSION TIMER
+// DISCUSSION TIMER AND VOTE NOW
 // --------------------------------------------------
+
+function setupVoteNowButton() {
+  if (!$("run") || $("voteNowBtn")) return;
+
+  const button = document.createElement("button");
+  button.id = "voteNowBtn";
+  button.type = "button";
+  button.textContent = "Vote now";
+  button.style.cssText =
+    "display:none;width:100%;margin:20px 0;padding:16px;" +
+    "font-size:17px;border-radius:14px;";
+
+  button.onclick = () => {
+    if (!audio.active || audio.phase !== "vote") return;
+
+    if (!confirm("Are you sure you want to end the timer and move to voting?")) {
+      return;
+    }
+
+    clearInterval(countdownTick);
+    countdownTick = null;
+
+    audio.remaining = 0;
+    updateRun();
+
+    finishTimer();
+  };
+
+  const anchor = $("progressBar")?.parentElement ||
+    $("countdown")?.parentElement ||
+    $("run");
+
+  anchor.insertAdjacentElement("afterend", button);
+}
 
 function startCountdown() {
   clearInterval(countdownTick);
   lastCountdownTime = Date.now();
+
+  if ($("voteNowBtn")) {
+    $("voteNowBtn").style.display = "block";
+  }
 
   function tick() {
     if (!audio.active || audio.paused || audio.phase !== "vote") return;
@@ -903,7 +1003,14 @@ async function playBlobForGlobal(key) {
 }
 
 async function finishTimer() {
-  if (!audio.active) return;
+  if (!audio.active || audio.phase === "ending") return;
+
+  // Prevent the timer or Vote now button from triggering this twice.
+  audio.phase = "ending";
+
+  if ($("voteNowBtn")) {
+    $("voteNowBtn").style.display = "none";
+  }
 
   if ($("runStatus")) $("runStatus").textContent = "Time's up";
 
@@ -974,6 +1081,10 @@ function resetToHome() {
   audio.sequence = [];
   audio.index = 0;
   audio.phase = "";
+
+  if ($("voteNowBtn")) {
+    $("voteNowBtn").style.display = "none";
+  }
 
   show("home");
 
@@ -1060,23 +1171,6 @@ if ($("musicFile")) {
   };
 }
 
-// Apply volume changes immediately AND save them for the next round.
-["musicVolume", "voiceVolume"].forEach(id => {
-  const input = $(id);
-  if (!input) return;
-
-  const setting = id === "musicVolume" ? "musicVolume" : "voiceVolume";
-
-  const update = () => {
-    state.prefs[setting] = Number(input.value);
-    updatePlayingVolumes();
-    save();
-  };
-
-  input.addEventListener("input", update);
-  input.addEventListener("change", update);
-});
-
 if ($("musicToggle")) {
   $("musicToggle").onchange = () => {
     state.prefs.music = $("musicToggle").value;
@@ -1158,7 +1252,7 @@ if ($("yesCancel")) {
       ];
     }
 
-    await save();
+    save();
 
     roleChecks();
 
@@ -1167,6 +1261,8 @@ if ($("yesCancel")) {
     }
 
     syncSettings();
+    setupVolumeButtons();
+    setupVoteNowButton();
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
