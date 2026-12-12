@@ -26,14 +26,11 @@
   --red: #ff9b9b;
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background:
-    radial-gradient(ellipse at top, #294846 0%, var(--bg) 65%);
+  background: radial-gradient(ellipse at top, #294846 0%, var(--bg) 65%);
   color: var(--text);
   font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   min-height: 100vh;
@@ -42,10 +39,7 @@ body {
 main {
   max-width: 760px;
   margin: auto;
-  padding:
-    calc(18px + env(safe-area-inset-top))
-    16px
-    calc(32px + env(safe-area-inset-bottom));
+  padding: calc(18px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
 }
 
 header {
@@ -55,27 +49,11 @@ header {
   margin-bottom: 22px;
 }
 
-h1 {
-  font-size: 25px;
-  letter-spacing: -.7px;
-  margin: 0;
-}
+h1 { font-size: 25px; letter-spacing: -.7px; margin: 0; }
+h2 { font-size: 19px; margin: 0 0 12px; }
+h3 { font-size: 15px; margin: 0 0 8px; color: var(--muted); }
 
-h2 {
-  font-size: 19px;
-  margin: 0 0 12px;
-}
-
-h3 {
-  font-size: 15px;
-  margin: 0 0 8px;
-  color: var(--muted);
-}
-
-p {
-  color: var(--muted);
-  margin: 6px 0 14px;
-}
+p { color: var(--muted); margin: 6px 0 14px; }
 
 .eyebrow {
   text-transform: uppercase;
@@ -94,27 +72,11 @@ p {
   box-shadow: 0 10px 30px #0002;
 }
 
-.row {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
+.row { display: flex; gap: 10px; align-items: center; }
+.between { justify-content: space-between; }
+.grow { flex: 1; min-width: 0; }
 
-.between {
-  justify-content: space-between;
-}
-
-.wrap {
-  flex-wrap: wrap;
-}
-
-.grow {
-  flex: 1;
-  min-width: 0;
-}
-
-button,
-.button {
+button, .button {
   border: 1px solid var(--line);
   background: var(--panel2);
   color: var(--text);
@@ -137,18 +99,11 @@ button.danger {
   background: #39232b;
 }
 
-button.ghost {
-  background: transparent;
-}
+button.ghost { background: transparent; }
 
-button:disabled {
-  opacity: .4;
-  cursor: not-allowed;
-}
+button:disabled { opacity: .4; cursor: not-allowed; }
 
-input,
-select,
-textarea {
+input, select, textarea {
   width: 100%;
   background: #142323;
   border: 1px solid var(--line);
@@ -164,14 +119,8 @@ input[type=checkbox] {
   accent-color: var(--accent);
 }
 
-input[type=file] {
-  font-size: 12px;
-  padding: 8px;
-}
-
-input[type=range] {
-  accent-color: var(--accent);
-}
+input[type=file] { font-size: 12px; padding: 8px; }
+input[type=range] { accent-color: var(--accent); }
 
 label {
   display: block;
@@ -196,27 +145,11 @@ label {
   border-radius: 12px;
 }
 
-.role span {
-  flex: 1;
-}
+.role span { flex: 1; }
 
-.small {
-  font-size: 12px;
-  color: var(--muted);
-}
+.small { font-size: 12px; color: var(--muted); }
 
-.pill {
-  display: inline-block;
-  border: 1px solid var(--line);
-  border-radius: 99px;
-  padding: 4px 9px;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.hidden {
-  display: none !important;
-}
+.hidden { display: none !important; }
 
 .tabs {
   display: flex;
@@ -225,10 +158,7 @@ label {
   margin: 10px 0 18px;
 }
 
-.tabs button {
-  white-space: nowrap;
-  padding: 9px 12px;
-}
+.tabs button { white-space: nowrap; padding: 9px 12px; }
 
 .tabs button.active {
   background: #345957;
@@ -245,17 +175,9 @@ label {
   border-bottom: 1px solid var(--line);
 }
 
-.event:last-child {
-  border: 0;
-}
-
-.event strong {
-  display: block;
-}
-
-.event small {
-  color: var(--muted);
-}
+.event:last-child { border: 0; }
+.event strong { display: block; }
+.event small { color: var(--muted); }
 
 .timer {
   font-size: clamp(56px, 16vw, 100px);
@@ -328,17 +250,9 @@ footer {
 }
 
 @media(max-width:480px) {
-  .grid {
-    grid-template-columns: 1fr;
-  }
-
-  .card {
-    padding: 14px;
-  }
-
-  header h1 {
-    font-size: 22px;
-  }
+  .grid { grid-template-columns: 1fr; }
+  .card { padding: 14px; }
+  header h1 { font-size: 22px; }
 }
 </style>
 </head>
@@ -347,14 +261,11 @@ footer {
 <main>
 
 <header>
-  <div>
-    <h1>Gollah’s Werewolf!</h1>
-  </div>
+  <h1>Gollah’s Werewolf!</h1>
   <button class="ghost" id="settingsShortcut">⚙️</button>
 </header>
 
 <section id="home">
-
   <div class="card">
     <h2>Choose your roles</h2>
     <div id="roleChecks" class="grid"></div>
@@ -373,15 +284,11 @@ footer {
   </div>
 
   <div class="card">
-    <button class="primary" id="startBtn" style="width:100%">
-      ▶ Play
-    </button>
+    <button class="primary" id="startBtn" style="width:100%">▶ Play</button>
   </div>
-
 </section>
 
 <section id="settings" class="hidden">
-
   <div class="row between">
     <div>
       <div class="eyebrow">Customise</div>
@@ -393,7 +300,6 @@ footer {
   <div class="tabs">
     <button class="active" data-tab="roles">Roles</button>
     <button data-tab="global">Global audio</button>
-    <button data-tab="effects">Sound effects</button>
     <button data-tab="music">Music</button>
   </div>
 
@@ -405,12 +311,10 @@ footer {
         <button class="primary" id="addRole">Add</button>
       </div>
     </div>
-
     <div id="roleEditor"></div>
   </div>
 
   <div id="tab-global" class="hidden">
-
     <div class="card">
       <h2>Opening & ending recordings</h2>
       <p>These always play, even if you haven't uploaded anything yet.</p>
@@ -419,7 +323,7 @@ footer {
 
     <div class="card">
       <h2>Night timing defaults</h2>
-      <p>All gaps are measured after the preceding recording finishes. A sound effect extends the gap by its full duration.</p>
+      <p>Gaps are measured after the preceding recording finishes.</p>
 
       <label>Default action gap (seconds)</label>
       <input id="defaultActionGap" type="number" min="0" max="120" value="10">
@@ -431,36 +335,12 @@ footer {
         Save timing defaults
       </button>
     </div>
-
-  </div>
-
-  <div id="tab-effects" class="hidden">
-    <div class="card">
-      <h2>Random sound effects</h2>
-      <p>Effects only play in silent gaps, never over a voiceover. They play over the music and extend that gap by their full length.</p>
-
-      <label class="row">
-        <input type="checkbox" id="effectsEnabled" checked>
-        Enable random effects
-      </label>
-
-      <label>Average interval (seconds)</label>
-      <input type="number" id="effectFrequency" min="3" max="120" value="18">
-
-      <label>Random variation (seconds either side)</label>
-      <input type="number" id="effectVariation" min="0" max="60" value="8">
-
-      <label>Add sound effect files (multiple)</label>
-      <input type="file" id="effectFiles" accept=".mp3,.m4a,.wav,.aac,.flac,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/aac,audio/ogg" multiple>
-
-      <div id="effectList"></div>
-    </div>
   </div>
 
   <div id="tab-music" class="hidden">
     <div class="card">
       <h2>Background music</h2>
-      <p>Upload a track. It loops during the night and fades out when the discussion timer begins.</p>
+      <p>Music plays during the night, underneath the announcements, and fades out before the discussion timer begins.</p>
 
       <label>Background music</label>
       <select id="musicToggle">
@@ -469,25 +349,20 @@ footer {
       </select>
 
       <label>Music file</label>
-      <input type="file" id="musicFile" accept=".mp3,.m4a,.wav,.aac,.flac,.ogg,audio/mpeg,audio/mp4,audio/wav,audio/aac,audio/ogg">
+      <input type="file" id="musicFile" accept=".mp3,.m4a,.wav,.aac,.flac,.ogg,audio/*">
 
       <div id="musicStatus" class="small">No music uploaded.</div>
 
       <label>Music volume</label>
-      <input type="range" id="musicVolume" min="0" max="100" value="35">
+      <input type="range" id="musicVolume" min="0" max="100" value="20">
 
       <label>Voiceover volume</label>
       <input type="range" id="voiceVolume" min="0" max="100" value="100">
-
-      <label>Sound effect volume</label>
-      <input type="range" id="effectVolume" min="0" max="100" value="75">
     </div>
   </div>
-
 </section>
 
 <section id="run" class="hidden">
-
   <div class="row between">
     <div>
       <div class="eyebrow" id="phaseEyebrow">Night sequence</div>
@@ -498,7 +373,6 @@ footer {
 
   <div class="card">
     <div class="status" id="runStatus">Preparing…</div>
-
     <div class="timer" id="countdown">03:00</div>
 
     <div class="progress">
@@ -514,18 +388,15 @@ footer {
       The timer begins after the eyes-open announcement.
     </p>
   </div>
-
 </section>
 
 <footer>Gollah’s Werewolf! · Est. 2026</footer>
-
 </main>
 
 <div id="cancelModal" class="modal hidden">
   <div class="modalbox">
     <h2>Cancel the game?</h2>
     <p>Are you sure you want to cancel the game?</p>
-
     <div class="row">
       <button id="noCancel" class="grow">No, keep playing</button>
       <button id="yesCancel" class="danger grow">Yes, cancel</button>
@@ -536,6 +407,5 @@ footer {
 <div id="toast" class="notice hidden" style="position:fixed;bottom:20px;left:16px;right:16px;z-index:30"></div>
 
 <script src="app.js"></script>
-
 </body>
 </html>
