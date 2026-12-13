@@ -1000,7 +1000,7 @@ async function runNight() {
       $("runStatus").textContent = "Finishing the night…";
     }
 
-    await fadeOutMusic(700);
+    await fadeOutMusic(5000);
 
     if (!audio.active || thisRun !== audio.runId) return;
 
