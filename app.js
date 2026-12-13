@@ -1349,6 +1349,253 @@ if ($("yesCancel")) {
   $("yesCancel").onclick = resetToHome;
 }
 
+
+// --------------------------------------------------
+// BACKUP AND RESTORE
+// --------------------------------------------------
+
+function bytesToBase64(bytes) {
+  let binary = "";
+  const chunkSize = 32768;
+
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(
+      ...bytes.subarray(i, i + chunkSize)
+    );
+  }
+
+  return btoa(binary);
+}
+
+function base64ToBytes(base64) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+
+  return bytes;
+}
+
+async function exportBackup() {
+  try {
+    toast("Preparing backup…");
+
+    const transaction = db.transaction(STORE, "readonly");
+    const objectStore = transaction.objectStore(STORE);
+
+    const [keys, values] = await Promise.all([
+      new Promise((resolve, reject) => {
+        const request = objectStore.getAllKeys();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      }),
+      new Promise((resolve, reject) => {
+        const request = objectStore.getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      })
+    ]);
+
+    const assets = [];
+
+    for (let i = 0; i < keys.length; i++) {
+      const blob = values[i];
+
+      if (!(blob instanceof Blob)) continue;
+
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+
+      assets.push({
+        key: keys[i],
+        type: blob.type || "application/octet-stream",
+        name: blob.name || "",
+        lastModified: blob.lastModified || 0,
+        data: bytesToBase64(bytes)
+      });
+    }
+
+    const backup = {
+      app: "Gollah's Krampus",
+      version: 1,
+      created: new Date().toISOString(),
+      state,
+      assets
+    };
+
+    const file = new Blob(
+      [JSON.stringify(backup)],
+      { type: "application/json" }
+    );
+
+    const url = URL.createObjectURL(file);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "gollahs-krampus-backup.json";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+
+    toast("Backup exported successfully!");
+  } catch (error) {
+    console.error("Backup failed:", error);
+    toast("Backup failed. Check available storage.");
+  }
+}
+
+async function importBackup(file) {
+  if (!file) return;
+
+  try {
+    toast("Reading backup…");
+
+    const backup = JSON.parse(await file.text());
+
+    if (
+      backup.app !== "Gollah's Krampus" ||
+      backup.version !== 1 ||
+      !backup.state ||
+      !Array.isArray(backup.assets)
+    ) {
+      throw new Error("This is not a valid Krampus backup.");
+    }
+
+    const confirmed = confirm(
+      "Restore this backup?\n\n" +
+      "This will replace the current roles, settings and uploaded audio files."
+    );
+
+    if (!confirmed) return;
+
+    const newState = backup.state;
+
+    if (
+      !Array.isArray(newState.roles) ||
+      !newState.prefs ||
+      !newState.globals ||
+      !newState.defaults
+    ) {
+      throw new Error("The backup is missing required settings.");
+    }
+
+    // Validate all assets before changing the existing database.
+    const restoredAssets = backup.assets.map(asset => {
+      if (
+        typeof asset.key !== "string" ||
+        typeof asset.data !== "string"
+      ) {
+        throw new Error("The backup contains an invalid audio file.");
+      }
+
+      const bytes = base64ToBytes(asset.data);
+
+      return {
+        key: asset.key,
+        blob: new Blob([bytes], {
+          type: asset.type || "application/octet-stream"
+        })
+      };
+    });
+
+    // Restore uploaded files.
+    await new Promise((resolve, reject) => {
+      const transaction = db.transaction(STORE, "readwrite");
+      const objectStore = transaction.objectStore(STORE);
+
+      objectStore.clear();
+
+      restoredAssets.forEach(asset => {
+        objectStore.put(asset.blob, asset.key);
+      });
+
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error);
+      transaction.onabort = () => reject(transaction.error);
+    });
+
+    // Restore settings.
+    state = {
+      ...state,
+      ...newState,
+      prefs: {
+        ...state.prefs,
+        ...newState.prefs
+      },
+      defaults: {
+        ...state.defaults,
+        ...newState.defaults
+      },
+      globals: {
+        ...state.globals,
+        ...newState.globals
+      }
+    };
+
+    save();
+
+    alert("Backup restored successfully! The app will now reload.");
+
+    location.reload();
+
+  } catch (error) {
+    console.error("Restore failed:", error);
+    alert("Could not restore backup:\n\n" + error.message);
+  }
+}
+
+function setupBackupControls() {
+  const tab = $("tab-global");
+  if (!tab || $("backupCard")) return;
+
+  const card = document.createElement("div");
+  card.className = "card";
+  card.id = "backupCard";
+
+  card.innerHTML = `
+    <h2>Backup & restore</h2>
+    <p>
+      Save all your roles, settings and uploaded audio into one
+      backup file. You can use it to transfer everything to
+      another installation of Gollah's Krampus.
+    </p>
+
+    <button id="exportBackupBtn" class="primary"
+      style="width:100%;margin-bottom:10px">
+      ↓ Export complete backup
+    </button>
+
+    <button id="importBackupBtn"
+      style="width:100%">
+      ↑ Restore from backup
+    </button>
+
+    <input id="backupFilePicker"
+      type="file"
+      accept=".json,application/json"
+      style="display:none">
+  `;
+
+  tab.appendChild(card);
+
+  $("exportBackupBtn").onclick = exportBackup;
+
+  $("importBackupBtn").onclick = () => {
+    $("backupFilePicker").click();
+  };
+
+  $("backupFilePicker").onchange = async event => {
+    const file = event.target.files?.[0];
+
+    if (file) await importBackup(file);
+
+    event.target.value = "";
+  };
+}
+
 // --------------------------------------------------
 // INITIALISE
 // --------------------------------------------------
@@ -1383,7 +1630,9 @@ if ($("yesCancel")) {
     }
 
     setupVolumeSliders();
-    setupVoteNowButton();
+setupVoteNowButton();
+setupBackupControls();
+
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
