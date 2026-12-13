@@ -14,7 +14,8 @@ let state = {
     selected: [],
     music: "on",
     musicVolume: 20,
-    voiceVolume: 100
+    voiceVolume: 100,
+    musicDucking: 50
   }
 };
 
@@ -86,7 +87,6 @@ async function load() {
       }
     };
 
-    // Upgrade older saved roles without changing their existing events.
     state.roles = (state.roles || []).map(role => ({
       ...role,
       events: Array.isArray(role.events) ? role.events : [],
@@ -558,7 +558,6 @@ function setupVolumeSliders() {
     if (!input || input.dataset.volumeReady) return;
 
     input.dataset.volumeReady = "true";
-
     input.type = "range";
     input.min = "0";
     input.max = "100";
@@ -576,6 +575,51 @@ function setupVolumeSliders() {
     });
   });
 
+  // Create the ducking control in the Music settings.
+  const musicTab = $("tab-music");
+
+  if (musicTab && !$("musicDuckingControl")) {
+    const control = document.createElement("div");
+    control.className = "card";
+    control.id = "musicDuckingControl";
+
+    control.innerHTML = `
+      <h2>Voiceover ducking</h2>
+      <p class="small">
+        Automatically lower the background music while a voiceover is playing.
+      </p>
+
+      <label for="musicDucking">
+        Music volume during voiceovers:
+        <strong id="musicDuckingValue">50%</strong>
+      </label>
+
+      <input
+        id="musicDucking"
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        style="width:100%">
+
+      <p class="small">
+        0% = music silent · 100% = no reduction
+      </p>
+    `;
+
+    musicTab.appendChild(control);
+
+    $("musicDucking").addEventListener("input", () => {
+      state.prefs.musicDucking = Number($("musicDucking").value);
+
+      $("musicDuckingValue").textContent =
+        state.prefs.musicDucking + "%";
+
+      updatePlayingVolumes();
+      save();
+    });
+  }
+
   syncSettings();
 }
 
@@ -589,6 +633,12 @@ function syncSettings() {
   setValue("musicVolume", state.prefs.musicVolume);
   setValue("voiceVolume", state.prefs.voiceVolume);
   setValue("musicToggle", state.prefs.music);
+
+  if ($("musicDucking")) {
+    const ducking = state.prefs.musicDucking ?? 50;
+    $("musicDucking").value = ducking;
+    $("musicDuckingValue").textContent = ducking + "%";
+  }
 
   if ($("musicStatus")) {
     $("musicStatus").textContent = state.music
@@ -632,6 +682,8 @@ let audio = {
   voiceUrl: null,
   musicUrl: null,
 
+  musicDucked: false,
+
   active: false,
   paused: false,
   phase: "",
@@ -651,6 +703,22 @@ function currentVolume(kind) {
     : state.prefs.musicVolume;
 
   return Math.max(0, Math.min(1, Number(value) / 100));
+}
+
+function effectiveMusicVolume() {
+  const normalVolume = currentVolume("music");
+
+  const ducking = Math.max(
+    0,
+    Math.min(1, Number(state.prefs.musicDucking ?? 50) / 100)
+  );
+
+  return normalVolume * (audio.musicDucked ? ducking : 1);
+}
+
+function setMusicDucked(ducked) {
+  audio.musicDucked = ducked;
+  updatePlayingVolumes();
 }
 
 function ensureAudioContext() {
@@ -698,7 +766,9 @@ function connectAudioElement(player, kind) {
     const source = context.createMediaElementSource(player);
     const gain = context.createGain();
 
-    gain.gain.value = currentVolume(kind);
+    gain.gain.value = kind === "music"
+      ? effectiveMusicVolume()
+      : currentVolume(kind);
 
     source.connect(gain);
     gain.connect(context.destination);
@@ -717,12 +787,12 @@ function updatePlayingVolumes() {
   if (audio.music) {
     if (audio.musicGain && audioContext) {
       audio.musicGain.gain.setTargetAtTime(
-        currentVolume("music"),
+        effectiveMusicVolume(),
         audioContext.currentTime,
-        0.015
+        0.18
       );
     } else {
-      audio.music.volume = currentVolume("music");
+      audio.music.volume = effectiveMusicVolume();
     }
   }
 
@@ -764,6 +834,8 @@ function playBlob(blob) {
   return new Promise((resolve, reject) => {
     const player = getVoicePlayer();
 
+    setMusicDucked(true);
+
     if (audio.voiceUrl) {
       URL.revokeObjectURL(audio.voiceUrl);
       audio.voiceUrl = null;
@@ -790,6 +862,7 @@ function playBlob(blob) {
         audio.voiceUrl = null;
       }
 
+      setMusicDucked(false);
       resolve();
     };
 
@@ -810,6 +883,8 @@ function playBlob(blob) {
       finished = true;
       player.onended = null;
       player.onerror = null;
+
+      setMusicDucked(false);
       reject(new Error("The recording could not be decoded or played."));
     };
 
@@ -823,6 +898,8 @@ function playBlob(blob) {
         if (audio.paused && audio.active) return;
 
         console.error("Voiceover playback failed:", error);
+
+        setMusicDucked(false);
         reject(error);
       });
     };
@@ -875,7 +952,7 @@ async function startMusic() {
     const connected = connectAudioElement(player, "music");
 
     if (!connected) {
-      player.volume = currentVolume("music");
+      player.volume = effectiveMusicVolume();
     }
 
     player.src = url;
@@ -1024,6 +1101,7 @@ async function runNight() {
   audio.phase = "night";
   audio.index = 0;
   audio.runId++;
+  audio.musicDucked = false;
 
   const thisRun = audio.runId;
 
@@ -1035,8 +1113,6 @@ async function runNight() {
     gap: state.defaults.transition
   }];
 
-  // Only roles with night actions are included in narration.
-  // Card quantities do not duplicate the voiceover.
   state.roles
     .filter(role =>
       state.prefs.selected.includes(role.id) &&
@@ -1257,6 +1333,7 @@ function resetToHome() {
   audio.active = false;
   audio.paused = false;
   audio.runId++;
+  audio.musicDucked = false;
 
   clearInterval(countdownTick);
   countdownTick = null;
@@ -1607,7 +1684,8 @@ async function importBackup(file) {
       })),
       prefs: {
         ...state.prefs,
-        ...newState.prefs
+        ...newState.prefs,
+        musicDucking: newState.prefs.musicDucking ?? 50
       },
       defaults: {
         ...state.defaults,
