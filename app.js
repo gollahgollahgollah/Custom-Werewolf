@@ -86,11 +86,24 @@ async function load() {
       }
     };
 
+    // Upgrade older saved roles without changing their existing events.
+    state.roles = (state.roles || []).map(role => ({
+      ...role,
+      events: Array.isArray(role.events) ? role.events : [],
+      nightAction: role.nightAction !== false,
+      cardCount: Math.max(
+        1,
+        Number(role.cardCount) ||
+        (/^(krampus|werewolves?)$/i.test(role.name.trim()) ? 2 : 1)
+      )
+    }));
+
     delete state.prefs.effects;
     delete state.prefs.frequency;
     delete state.prefs.variation;
     delete state.prefs.effectVolume;
     delete state.effects;
+
   } catch (error) {
     console.error("Could not load settings:", error);
   }
@@ -123,20 +136,52 @@ function makeEvent(label, key = "", gap = 0) {
   return { id: uid(), label, key, gap };
 }
 
-function newRole(name) {
+function newRole(name, nightAction = true) {
+  const isKrampus = /^(krampus|werewolves?)$/i.test(name.trim());
+
   return {
     id: uid(),
     name,
-    events: [
+    nightAction,
+    cardCount: isKrampus ? 2 : 1,
+    events: nightAction ? [
       makeEvent(name + ", open your eyes", "", state.defaults.action),
       makeEvent(name + ", close your eyes", "", state.defaults.transition)
-    ]
+    ] : []
   };
 }
 
 async function upload(key, file) {
   await putAsset(key, file);
   return key;
+}
+
+// --------------------------------------------------
+// ROLE SELECTION AND CARD COUNT
+// --------------------------------------------------
+
+function selectedCardTotal() {
+  return state.roles
+    .filter(role => state.prefs.selected.includes(role.id))
+    .reduce((total, role) => {
+      return total + Math.max(1, Number(role.cardCount) || 1);
+    }, 0);
+}
+
+function updateCount() {
+  const total = selectedCardTotal();
+  const playerCount = total - 3;
+
+  if (!$("selectedCount")) return;
+
+  if (total < 3) {
+    $("selectedCount").textContent =
+      `${total} roles selected (3 centre cards required)`;
+    return;
+  }
+
+  $("selectedCount").textContent =
+    `${total} roles selected (${playerCount} players, 3 in centre)`;
 }
 
 function roleChecks() {
@@ -166,17 +211,25 @@ function roleChecks() {
     name.textContent = role.name;
 
     label.append(checkbox, name);
+
+    if (Number(role.cardCount) > 1) {
+      const quantity = document.createElement("small");
+      quantity.className = "roleQuantity";
+      quantity.textContent = `×${role.cardCount}`;
+      label.append(quantity);
+    }
+
+    if (role.nightAction === false) {
+      const passive = document.createElement("small");
+      passive.className = "rolePassive";
+      passive.textContent = "No night action";
+      label.append(passive);
+    }
+
     wrap.append(label);
   });
 
   updateCount();
-}
-
-function updateCount() {
-  if ($("selectedCount")) {
-    $("selectedCount").textContent =
-      state.prefs.selected.length + " roles selected";
-  }
 }
 
 function esc(value) {
@@ -206,7 +259,7 @@ function renderRoleEditor() {
     card.innerHTML = `
       <div class="row between">
         <div>
-          <div class="eyebrow">Night order ${index + 1}</div>
+          <div class="eyebrow">Role ${index + 1}</div>
           <h2>${esc(role.name)}</h2>
         </div>
         <div class="row">
@@ -215,34 +268,67 @@ function renderRoleEditor() {
           <button class="danger" data-del="${role.id}">Remove</button>
         </div>
       </div>
-      <div class="events"></div>
-      <button class="ghost" data-add-event="${role.id}" style="margin-top:10px">
-        ＋ Add voiceover event
-      </button>
+
+      <div class="roleSettings">
+        <label class="roleOption">
+          <input type="checkbox"
+            data-night-action="${role.id}"
+            ${role.nightAction !== false ? "checked" : ""}>
+          <span>
+            <strong>Has a night action</strong>
+            <small>Untick this if the role does nothing during the night.</small>
+          </span>
+        </label>
+
+        <div class="cardQuantity">
+          <label for="card-count-${role.id}">Number of cards in the deck</label>
+          <input
+            id="card-count-${role.id}"
+            data-card-count="${role.id}"
+            type="number"
+            min="1"
+            max="20"
+            value="${Math.max(1, Number(role.cardCount) || 1)}">
+        </div>
+      </div>
+
+      <div class="events ${role.nightAction === false ? "hidden" : ""}">
+        ${role.nightAction === false
+          ? `<p class="small">This role has no night action, so no voiceovers will play.</p>`
+          : ""}
+      </div>
+
+      ${role.nightAction !== false ? `
+        <button class="ghost" data-add-event="${role.id}" style="margin-top:10px">
+          ＋ Add voiceover event
+        </button>
+      ` : ""}
     `;
 
     const list = card.querySelector(".events");
 
-    role.events.forEach(event => {
-      const row = document.createElement("div");
-      row.className = "event";
+    if (role.nightAction !== false) {
+      role.events.forEach(event => {
+        const row = document.createElement("div");
+        row.className = "event";
 
-      row.innerHTML = `
-        <div>
-          <strong>${esc(event.label)}</strong>
-          <small>
-            ${event.key ? "Audio uploaded" : "No audio · test placeholder"}
-            · gap after: ${event.gap}s
-          </small>
-        </div>
-        <div class="row">
-          <button data-edit-event="${event.id}">Edit</button>
-          <button class="danger" data-remove-event="${event.id}">×</button>
-        </div>
-      `;
+        row.innerHTML = `
+          <div>
+            <strong>${esc(event.label)}</strong>
+            <small>
+              ${event.key ? "Audio uploaded" : "No audio · test placeholder"}
+              · gap after: ${event.gap}s
+            </small>
+          </div>
+          <div class="row">
+            <button data-edit-event="${event.id}">Edit</button>
+            <button class="danger" data-remove-event="${event.id}">×</button>
+          </div>
+        `;
 
-      list.append(row);
-    });
+        list.append(row);
+      });
+    }
 
     wrap.append(card);
   });
@@ -269,6 +355,34 @@ function renderRoleEditor() {
 
   wrap.querySelectorAll("[data-remove-event]").forEach(button => {
     button.onclick = () => removeEvent(button.dataset.removeEvent);
+  });
+
+  wrap.querySelectorAll("[data-night-action]").forEach(input => {
+    input.onchange = () => {
+      const role = state.roles.find(item => item.id === input.dataset.nightAction);
+      if (!role) return;
+
+      role.nightAction = input.checked;
+
+      if (!Array.isArray(role.events)) role.events = [];
+
+      save();
+      renderRoleEditor();
+      roleChecks();
+    };
+  });
+
+  wrap.querySelectorAll("[data-card-count]").forEach(input => {
+    input.onchange = () => {
+      const role = state.roles.find(item => item.id === input.dataset.cardCount);
+      if (!role) return;
+
+      role.cardCount = Math.max(1, Math.min(20, Number(input.value) || 1));
+      input.value = role.cardCount;
+
+      save();
+      roleChecks();
+    };
   });
 }
 
@@ -539,8 +653,6 @@ function currentVolume(kind) {
   return Math.max(0, Math.min(1, Number(value) / 100));
 }
 
-// Create the shared Web Audio context.
-// This is called directly from the Start button interaction.
 function ensureAudioContext() {
   if (audioContext) return audioContext;
 
@@ -561,7 +673,6 @@ function ensureAudioContext() {
   }
 }
 
-// Resume the context while responding to a user gesture.
 function resumeAudioContext() {
   const context = ensureAudioContext();
 
@@ -574,25 +685,14 @@ function resumeAudioContext() {
   });
 }
 
-// Connect an audio element to its own independent volume control.
 function connectAudioElement(player, kind) {
   const context = ensureAudioContext();
-
   if (!context) return false;
 
-  const sourceKey = kind === "voice"
-    ? "voiceSource"
-    : "musicSource";
+  const sourceKey = kind === "voice" ? "voiceSource" : "musicSource";
+  const gainKey = kind === "voice" ? "voiceGain" : "musicGain";
 
-  const gainKey = kind === "voice"
-    ? "voiceGain"
-    : "musicGain";
-
-  // A MediaElementAudioSourceNode can only be created once
-  // for each individual audio element.
-  if (audio[sourceKey]) {
-    return true;
-  }
+  if (audio[sourceKey]) return true;
 
   try {
     const source = context.createMediaElementSource(player);
@@ -615,7 +715,7 @@ function connectAudioElement(player, kind) {
 
 function updatePlayingVolumes() {
   if (audio.music) {
-    if (audio.musicGain) {
+    if (audio.musicGain && audioContext) {
       audio.musicGain.gain.setTargetAtTime(
         currentVolume("music"),
         audioContext.currentTime,
@@ -627,7 +727,7 @@ function updatePlayingVolumes() {
   }
 
   if (audio.voice) {
-    if (audio.voiceGain) {
+    if (audio.voiceGain && audioContext) {
       audio.voiceGain.gain.setTargetAtTime(
         currentVolume("voice"),
         audioContext.currentTime,
@@ -693,7 +793,7 @@ function playBlob(blob) {
       resolve();
     };
 
-    if (audio.voiceGain) {
+    if (audio.voiceGain && audioContext) {
       audio.voiceGain.gain.setTargetAtTime(
         currentVolume("voice"),
         audioContext.currentTime,
@@ -779,8 +879,8 @@ async function startMusic() {
     }
 
     player.src = url;
-
     await player.play();
+
   } catch (error) {
     console.error("Background music could not start:", error);
     toast("Background music could not start");
@@ -795,23 +895,15 @@ function stopMusic() {
   player.pause();
   player.currentTime = 0;
 
-  if (audio.musicUrl) {
-    URL.revokeObjectURL(audio.musicUrl);
-  }
+  if (audio.musicUrl) URL.revokeObjectURL(audio.musicUrl);
 
   if (audio.musicSource) {
-    try {
-      audio.musicSource.disconnect();
-    } catch (error) {}
-
+    try { audio.musicSource.disconnect(); } catch (error) {}
     audio.musicSource = null;
   }
 
   if (audio.musicGain) {
-    try {
-      audio.musicGain.disconnect();
-    } catch (error) {}
-
+    try { audio.musicGain.disconnect(); } catch (error) {}
     audio.musicGain = null;
   }
 
@@ -824,9 +916,7 @@ async function fadeOutMusic(duration = 700) {
   if (!player) return;
 
   const gain = audio.musicGain;
-  const startingVolume = gain
-    ? gain.gain.value
-    : player.volume;
+  const startingVolume = gain ? gain.gain.value : player.volume;
 
   const steps = 28;
   const interval = duration / steps;
@@ -850,9 +940,7 @@ async function fadeOutMusic(duration = 700) {
     }
   }
 
-  if (audio.music === player) {
-    stopMusic();
-  }
+  if (audio.music === player) stopMusic();
 }
 
 function pauseAudio() {
@@ -887,9 +975,7 @@ function wait(milliseconds) {
 
       const now = Date.now();
 
-      if (!audio.paused) {
-        remaining -= now - previous;
-      }
+      if (!audio.paused) remaining -= now - previous;
 
       previous = now;
 
@@ -908,9 +994,7 @@ function wait(milliseconds) {
 async function playEvent(event) {
   if (!audio.active) return;
 
-  if ($("runStatus")) {
-    $("runStatus").textContent = event.label;
-  }
+  if ($("runStatus")) $("runStatus").textContent = event.label;
 
   const blob = await blobFor(event.key);
   if (!audio.active) return;
@@ -933,8 +1017,6 @@ async function playEvent(event) {
 async function runNight() {
   if (audio.active) return;
 
-  // Important: resume audio while still inside the Start
-  // button's user interaction, before waiting for anything.
   const audioReady = resumeAudioContext();
 
   audio.active = true;
@@ -953,10 +1035,15 @@ async function runNight() {
     gap: state.defaults.transition
   }];
 
+  // Only roles with night actions are included in narration.
+  // Card quantities do not duplicate the voiceover.
   state.roles
-    .filter(role => state.prefs.selected.includes(role.id))
+    .filter(role =>
+      state.prefs.selected.includes(role.id) &&
+      role.nightAction !== false
+    )
     .forEach(role => {
-      role.events.forEach(event => {
+      (role.events || []).forEach(event => {
         audio.sequence.push({ ...event });
       });
     });
@@ -977,7 +1064,6 @@ async function runNight() {
 
   try {
     await audioReady;
-
     await startMusic();
 
     while (
@@ -996,9 +1082,7 @@ async function runNight() {
 
     if (!audio.active || thisRun !== audio.runId) return;
 
-    if ($("runStatus")) {
-      $("runStatus").textContent = "Finishing the night…";
-    }
+    if ($("runStatus")) $("runStatus").textContent = "Finishing the night…";
 
     await fadeOutMusic(5000);
 
@@ -1015,6 +1099,7 @@ async function runNight() {
     if ($("runStatus")) $("runStatus").textContent = "Discuss, then vote";
 
     startCountdown();
+
   } catch (error) {
     console.error("Night sequence stopped:", error);
 
@@ -1067,9 +1152,7 @@ function startCountdown() {
   clearInterval(countdownTick);
   lastCountdownTime = Date.now();
 
-  if ($("voteNowBtn")) {
-    $("voteNowBtn").style.display = "block";
-  }
+  if ($("voteNowBtn")) $("voteNowBtn").style.display = "block";
 
   function tick() {
     if (!audio.active || audio.paused || audio.phase !== "vote") return;
@@ -1101,9 +1184,7 @@ function startCountdown() {
 }
 
 function updateRun() {
-  if ($("countdown")) {
-    $("countdown").textContent = fmt(audio.remaining);
-  }
+  if ($("countdown")) $("countdown").textContent = fmt(audio.remaining);
 
   const total = state.prefs.minutes * 60;
 
@@ -1118,9 +1199,7 @@ async function playBlobForGlobal(key) {
 
   const blob = await blobFor(state.globals[key]);
 
-  if (blob && audio.active) {
-    await playBlob(blob);
-  }
+  if (blob && audio.active) await playBlob(blob);
 }
 
 async function finishTimer() {
@@ -1128,10 +1207,7 @@ async function finishTimer() {
 
   audio.phase = "ending";
 
-  if ($("voteNowBtn")) {
-    $("voteNowBtn").style.display = "none";
-  }
-
+  if ($("voteNowBtn")) $("voteNowBtn").style.display = "none";
   if ($("runStatus")) $("runStatus").textContent = "Time's up";
 
   try {
@@ -1174,9 +1250,7 @@ function resumeRun() {
   if ($("pauseBtn")) $("pauseBtn").classList.remove("hidden");
   if ($("resumeBtn")) $("resumeBtn").classList.add("hidden");
 
-  if (audio.phase === "vote") {
-    startCountdown();
-  }
+  if (audio.phase === "vote") startCountdown();
 }
 
 function resetToHome() {
@@ -1204,9 +1278,7 @@ function resetToHome() {
   audio.index = 0;
   audio.phase = "";
 
-  if ($("voteNowBtn")) {
-    $("voteNowBtn").style.display = "none";
-  }
+  if ($("voteNowBtn")) $("voteNowBtn").style.display = "none";
 
   show("home");
 
@@ -1246,8 +1318,14 @@ if ($("addRole")) {
     const name = $("newRoleName").value.trim();
     if (!name) return;
 
-    state.roles.push(newRole(name));
+    const hasNightAction = $("newRoleNightAction")?.checked ?? true;
+
+    state.roles.push(newRole(name, hasNightAction));
     $("newRoleName").value = "";
+
+    if ($("newRoleNightAction")) {
+      $("newRoleNightAction").checked = true;
+    }
 
     save();
     renderRoleEditor();
@@ -1348,7 +1426,6 @@ if ($("noCancel")) {
 if ($("yesCancel")) {
   $("yesCancel").onclick = resetToHome;
 }
-
 
 // --------------------------------------------------
 // BACKUP AND RESTORE
@@ -1482,7 +1559,6 @@ async function importBackup(file) {
       throw new Error("The backup is missing required settings.");
     }
 
-    // Validate all assets before changing the existing database.
     const restoredAssets = backup.assets.map(asset => {
       if (
         typeof asset.key !== "string" ||
@@ -1501,7 +1577,6 @@ async function importBackup(file) {
       };
     });
 
-    // Restore uploaded files.
     await new Promise((resolve, reject) => {
       const transaction = db.transaction(STORE, "readwrite");
       const objectStore = transaction.objectStore(STORE);
@@ -1517,10 +1592,19 @@ async function importBackup(file) {
       transaction.onabort = () => reject(transaction.error);
     });
 
-    // Restore settings.
     state = {
       ...state,
       ...newState,
+      roles: newState.roles.map(role => ({
+        ...role,
+        events: Array.isArray(role.events) ? role.events : [],
+        nightAction: role.nightAction !== false,
+        cardCount: Math.max(
+          1,
+          Number(role.cardCount) ||
+          (/^(krampus|werewolves?)$/i.test(role.name.trim()) ? 2 : 1)
+        )
+      })),
       prefs: {
         ...state.prefs,
         ...newState.prefs
@@ -1538,7 +1622,6 @@ async function importBackup(file) {
     save();
 
     alert("Backup restored successfully! The app will now reload.");
-
     location.reload();
 
   } catch (error) {
@@ -1568,8 +1651,7 @@ function setupBackupControls() {
       ↓ Export complete backup
     </button>
 
-    <button id="importBackupBtn"
-      style="width:100%">
+    <button id="importBackupBtn" style="width:100%">
       ↑ Restore from backup
     </button>
 
@@ -1589,9 +1671,7 @@ function setupBackupControls() {
 
   $("backupFilePicker").onchange = async event => {
     const file = event.target.files?.[0];
-
     if (file) await importBackup(file);
-
     event.target.value = "";
   };
 }
@@ -1607,11 +1687,11 @@ function setupBackupControls() {
 
     if (!state.roles.length) {
       state.roles = [
-        newRole("Werewolves"),
-        newRole("Seer"),
-        newRole("Robber"),
-        newRole("Troublemaker"),
-        newRole("Minion")
+        newRole("Krampus", true),
+        newRole("Seer", true),
+        newRole("Robber", true),
+        newRole("Troublemaker", true),
+        newRole("Minion", true)
       ];
 
       state.prefs.selected = [
@@ -1630,13 +1710,13 @@ function setupBackupControls() {
     }
 
     setupVolumeSliders();
-setupVoteNowButton();
-setupBackupControls();
-
+    setupVoteNowButton();
+    setupBackupControls();
 
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
+
   } catch (error) {
     console.error("App initialisation failed:", error);
     toast("App could not load its saved data");
