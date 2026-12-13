@@ -4,35 +4,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#142a2b">
+<meta name="theme-color" content="#160d10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Gollah's Christmas Werewolf">
+<meta name="apple-mobile-web-app-title" content="Gollah's Krampus">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.svg">
-<title>Gollah's Christmas Werewolf!</title>
+<title>Gollah's Krampus!</title>
 
 <style>
 :root {
   color-scheme: dark;
-  --bg: #142526;
-  --panel: #1c3233;
-  --panel2: #294344;
-  --line: #3d5b59;
-  --text: #f4f2ed;
-  --muted: #b0c3bd;
-  --accent: #83c8b8;
-  --green: #a8e6c1;
-  --red: #ff9b9b;
+  --bg: #100d10;
+  --panel: #201619;
+  --panel2: #352025;
+  --line: #59343b;
+  --text: #eee5dc;
+  --muted: #b6a39e;
+  --accent: #a83d49;
+  --green: #66866a;
+  --red: #d45b61;
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: radial-gradient(ellipse at top, #294846 0%, var(--bg) 65%);
+  background:
+    radial-gradient(ellipse at top, #302027 0%, #191216 48%, var(--bg) 85%);
   color: var(--text);
-  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font: 16px/1.5 Georgia, "Palatino Linotype", "Book Antiqua", serif;
   min-height: 100vh;
 }
 
@@ -49,27 +50,43 @@ header {
   margin-bottom: 22px;
 }
 
-h1 { font-size: 25px; letter-spacing: -.7px; margin: 0; }
-h2 { font-size: 19px; margin: 0 0 12px; }
-h3 { font-size: 15px; margin: 0 0 8px; color: var(--muted); }
+h1 {
+  font-size: 27px;
+  letter-spacing: -.8px;
+  margin: 0;
+  color: #e8c9bd;
+  text-shadow: 0 2px 12px #0008;
+}
+
+h2 {
+  font-size: 20px;
+  margin: 0 0 12px;
+  color: #e8d6c9;
+}
+
+h3 {
+  font-size: 16px;
+  margin: 0 0 8px;
+  color: var(--muted);
+}
 
 p { color: var(--muted); margin: 6px 0 14px; }
 
 .eyebrow {
   text-transform: uppercase;
-  letter-spacing: 1.5px;
+  letter-spacing: 2px;
   font-size: 10px;
-  color: var(--accent);
-  font-weight: 800;
+  color: #b77b72;
+  font-weight: bold;
 }
 
 .card {
-  background: rgba(28, 50, 51, .96);
+  background: rgba(32, 22, 25, .97);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 15px;
   padding: 17px;
   margin: 13px 0;
-  box-shadow: 0 10px 30px #0002;
+  box-shadow: 0 10px 30px #0005;
 }
 
 .row { display: flex; gap: 10px; align-items: center; }
@@ -80,23 +97,27 @@ button, .button {
   border: 1px solid var(--line);
   background: var(--panel2);
   color: var(--text);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 12px 15px;
-  font-weight: 700;
+  font-family: inherit;
+  font-weight: bold;
   font-size: 14px;
   cursor: pointer;
+  transition: background .15s, border-color .15s;
 }
 
+button:active { transform: scale(.98); }
+
 button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #142827;
+  background: #78313b;
+  border-color: #a64b55;
+  color: #fff0e9;
 }
 
 button.danger {
-  border-color: #75434a;
-  color: #ffb1b1;
-  background: #39232b;
+  border-color: #8c343d;
+  color: #ffb0aa;
+  background: #35171d;
 }
 
 button.ghost { background: transparent; }
@@ -105,9 +126,9 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 
 input, select, textarea {
   width: 100%;
-  background: #142323;
+  background: #160f12;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 9px;
   color: var(--text);
   padding: 11px;
   font: inherit;
@@ -116,11 +137,11 @@ input, select, textarea {
 input[type=checkbox] {
   width: 20px;
   height: 20px;
-  accent-color: var(--accent);
+  accent-color: var(--green);
 }
 
 input[type=file] { font-size: 12px; padding: 8px; }
-input[type=range] { accent-color: var(--accent); }
+input[type=range] { accent-color: var(--green); }
 
 label {
   display: block;
@@ -139,10 +160,10 @@ label {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #142323;
-  border: 1px solid var(--line);
+  background: #191215;
+  border: 1px solid #503039;
   padding: 11px;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 .role span { flex: 1; }
@@ -161,9 +182,9 @@ label {
 .tabs button { white-space: nowrap; padding: 9px 12px; }
 
 .tabs button.active {
-  background: #345957;
-  border-color: #83c8b8;
-  color: #e0f4ec;
+  background: #4a282e;
+  border-color: #a64b55;
+  color: #f5dfd6;
 }
 
 .event {
@@ -180,12 +201,15 @@ label {
 .event small { color: var(--muted); }
 
 .timer {
+  font-family: Georgia, serif;
   font-size: clamp(56px, 16vw, 100px);
   font-variant-numeric: tabular-nums;
   letter-spacing: -4px;
   text-align: center;
-  font-weight: 800;
+  font-weight: bold;
   margin: 24px 0 8px;
+  color: #e6c9bb;
+  text-shadow: 0 3px 20px #0008;
 }
 
 .status {
@@ -196,7 +220,7 @@ label {
 
 .progress {
   height: 7px;
-  background: #344b49;
+  background: #35262a;
   border-radius: 9px;
   overflow: hidden;
   margin: 20px 0;
@@ -204,7 +228,7 @@ label {
 
 .progress > div {
   height: 100%;
-  background: var(--accent);
+  background: var(--green);
   width: 0%;
   transition: width .2s;
 }
@@ -212,7 +236,7 @@ label {
 .modal {
   position: fixed;
   inset: 0;
-  background: #000b;
+  background: #000d;
   display: grid;
   place-items: center;
   padding: 20px;
@@ -223,8 +247,9 @@ label {
   width: min(100%, 420px);
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: 15px;
   padding: 22px;
+  box-shadow: 0 15px 50px #0009;
 }
 
 hr {
@@ -234,25 +259,26 @@ hr {
 }
 
 .notice {
-  background: #294344;
-  border: 1px solid #527b75;
-  border-radius: 12px;
+  background: #26352a;
+  border: 1px solid #526c52;
+  border-radius: 10px;
   padding: 12px;
-  color: #e0f4ec;
+  color: #dce9d9;
   font-size: 13px;
 }
 
 footer {
   text-align: center;
-  color: #9aafa8;
-  font-size: 11px;
+  color: #927c78;
+  font-size: 12px;
   margin: 25px 0 5px;
+  letter-spacing: 1px;
 }
 
 @media(max-width:480px) {
   .grid { grid-template-columns: 1fr; }
   .card { padding: 14px; }
-  header h1 { font-size: 22px; }
+  header h1 { font-size: 24px; }
 }
 </style>
 </head>
@@ -261,7 +287,7 @@ footer {
 <main>
 
 <header>
-  <h1>Gollah’s Werewolf!</h1>
+  <h1>Gollah's Krampus!</h1>
   <button class="ghost" id="settingsShortcut">⚙️</button>
 </header>
 
@@ -384,13 +410,11 @@ footer {
       <button id="resumeBtn" class="grow hidden">▶ Resume</button>
     </div>
 
-    <p class="small" id="runDetail" style="text-align:center;margin-top:14px">
-      
-    </p>
+    <p class="small" id="runDetail" style="text-align:center;margin-top:14px"></p>
   </div>
 </section>
 
-<footer>Gollah’s Krampus!</footer>
+<footer>Gollah's Krampus · Est. 2026</footer>
 </main>
 
 <div id="cancelModal" class="modal hidden">
@@ -407,5 +431,17 @@ footer {
 <div id="toast" class="notice hidden" style="position:fixed;bottom:20px;left:16px;right:16px;z-index:30"></div>
 
 <script src="app.js"></script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      const registration = await navigator.serviceWorker.register("./sw.js");
+      registration.update();
+    } catch (error) {
+      console.error("Service worker update failed:", error);
+    }
+  });
+}
+</script>
 </body>
 </html>
